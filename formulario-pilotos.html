@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pesquisa com Pilotos — Drones Agrícolas</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --surface: #ffffff;
+    --ink: #1a1a14;
+    --ink2: #4a4a3a;
+    --muted: #9a9a85;
+    --accent: #d4500a;
+    --accent2: #1a3a2a;
+    --border: #e0ddd4;
+    --progress: #d4500a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,0,0,0.04) 39px, rgba(0,0,0,0.04) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,0,0,0.04) 39px, rgba(0,0,0,0.04) 40px);
+    pointer-events: none;
+  }
+
+  .wrapper {
+    width: 100%;
+    max-width: 640px;
+    position: relative;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 8vw, 4.5rem);
+    line-height: 0.95;
+    color: var(--ink);
+    letter-spacing: 1px;
+  }
+
+  .header h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .header p {
+    margin-top: 16px;
+    color: var(--ink2);
+    font-size: 0.95rem;
+    font-weight: 300;
+    line-height: 1.6;
+    max-width: 480px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  .progress-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 40px;
+    box-shadow: 4px 4px 0 var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+
+  .card.filled::before { transform: scaleX(1); }
+
+  .q-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    line-height: 1;
+    color: var(--border);
+    position: absolute;
+    top: 24px;
+    right: 32px;
+    user-select: none;
+  }
+
+  .q-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .q-text {
+    font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink);
+    margin-bottom: 8px;
+    padding-right: 60px;
+  }
+
+  .q-hint {
+    font-size: 0.83rem;
+    color: var(--muted);
+    font-weight: 300;
+    margin-bottom: 24px;
+    font-style: italic;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--ink);
+    padding: 16px;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    line-height: 1.6;
+  }
+
+  textarea::placeholder { color: var(--muted); font-weight: 300; }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212,80,10,0.08);
+  }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    padding: 12px 28px;
+    border-radius: 3px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-prev {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-prev:hover {
+    border-color: var(--ink2);
+    color: var(--ink2);
+  }
+
+  .btn-next {
+    background: var(--accent2);
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-next:hover {
+    background: #0f2a1a;
+    transform: translateX(2px);
+  }
+
+  .btn-next:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-submit {
+    background: var(--accent);
+    color: white;
+    width: 100%;
+    padding: 16px;
+    font-size: 1.1rem;
+    margin-top: 8px;
+  }
+
+  .btn-submit:hover { background: #b8420a; }
+
+  /* Slides */
+  .slides { position: relative; }
+
+  .slide {
+    display: none;
+    animation: slideIn 0.35s ease;
+  }
+
+  .slide.active { display: block; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Intro slide */
+  .intro-content { text-align: center; padding: 20px 0; }
+
+  .intro-content .big-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    display: block;
+    filter: grayscale(0.3);
+  }
+
+  .intro-content h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+
+  .intro-content p {
+    color: var(--ink2);
+    font-size: 0.95rem;
+    font-weight: 300;
+    line-height: 1.7;
+    max-width: 420px;
+    margin: 0 auto 32px;
+  }
+
+  .time-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    color: var(--ink2);
+    margin-bottom: 32px;
+  }
+
+  /* ID field */
+  .id-field {
+    margin-bottom: 24px;
+  }
+
+  .id-field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink2);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .id-field input {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .id-field input:focus { border-color: var(--accent); }
+
+  /* Final slide */
+  .final-slide { text-align: center; padding: 20px 0; }
+
+  .final-slide .check {
+    width: 72px;
+    height: 72px;
+    background: var(--accent2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    margin: 0 auto 24px;
+    animation: pop 0.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  @keyframes pop {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .final-slide h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  .final-slide p {
+    color: var(--ink2);
+    font-size: 0.95rem;
+    font-weight: 300;
+    line-height: 1.7;
+    max-width: 400px;
+    margin: 0 auto 28px;
+  }
+
+  .response-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    text-align: left;
+    margin-bottom: 24px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .response-preview h5 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .preview-item { margin-bottom: 12px; }
+  .preview-item .pq {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .preview-item .pa {
+    font-size: 0.85rem;
+    color: var(--ink2);
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  .copy-btn {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    color: var(--ink2);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-block;
+    margin-top: 8px;
+  }
+
+  .copy-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .email-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 12px;
+  }
+
+  /* Formation checkboxes */
+  .check-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .check-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--ink2);
+    cursor: pointer;
+    font-weight: 400;
+  }
+
+  .check-option input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Trust box */
+  .send-block { margin-bottom: 28px; }
+
+  .trust-box {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: rgba(26,58,42,0.06);
+    border: 1px solid rgba(26,58,42,0.15);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  .trust-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: 2px; }
+
+  .trust-box strong {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--accent2);
+    margin-bottom: 4px;
+  }
+
+  .trust-box div {
+    font-size: 0.83rem;
+    color: var(--ink2);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  .btn-send-email {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    padding: 16px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-send-email:hover { background: #b8420a; transform: translateY(-1px); }
+
+  /* Share block */
+  .share-block {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    margin-top: 8px;
+  }
+
+  .share-check-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    color: var(--ink2);
+    font-weight: 500;
+    margin-bottom: 0;
+  }
+
+  .share-check-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent2);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .share-panel {
+    display: none;
+    margin-top: 20px;
+    animation: slideIn 0.3s ease;
+  }
+
+  .share-panel.open { display: block; }
+
+  .share-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+
+  .btn-wpp {
+    width: 100%;
+    background: #25D366;
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-wpp:hover { background: #1aad4e; transform: translateY(-1px); }
+
+  .email-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 12px;
+  }
+
+  .email-input-wrap {
+    flex: 1;
+  }
+
+  .email-input-wrap input {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .email-input-wrap input:focus { border-color: var(--accent); }
+
+  .send-email-btn {
+    background: var(--accent);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 2px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+
+  .send-email-btn:hover { background: #b8420a; }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .or-divider::before, .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .card { padding: 28px 24px; }
+    .q-num { font-size: 3rem; top: 16px; right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="header">
+    <div class="eyebrow">Pesquisa de Campo</div>
+    <h1>VOOS,<br>RISCOS &<br><em>REALIDADE</em></h1>
+    <p>5 perguntas para pilotos de drone agrícola. Suas respostas constroem uma ferramenta feita pra você.</p>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">INÍCIO</div>
+  </div>
+
+  <div class="card" id="mainCard">
+    <div class="slides">
+
+      <!-- INTRO -->
+      <div class="slide active" data-index="0">
+        <div class="intro-content">
+          <span class="big-icon">🧑‍✈️</span>
+          <h2>Fala, piloto.</h2>
+          <p>Estamos mapeando como pilotos de drone agrícola lidam com documentação, riscos e a parte burocrática do serviço. Não tem resposta certa ou errada — só a sua experiência real.</p>
+          <div class="time-badge">⏱ Menos de 5 minutos</div>
+          <div class="id-field">
+            <label>Seu nome (opcional, mas ajuda muito)</label>
+            <input type="text" id="pilotName" placeholder="Ex: João Silva">
+          </div>
+          <div class="id-field">
+            <label>Estado onde você opera</label>
+            <input type="text" id="pilotState" placeholder="Ex: SP, PE, MT...">
+          </div>
+          <div class="id-field">
+            <label>Formação na área</label>
+            <div class="check-group">
+              <label class="check-option"><input type="checkbox" id="fPiloto"> Piloto certificado (ANAC)</label>
+              <label class="check-option"><input type="checkbox" id="fAgronomo"> Técnico Agrônomo / Eng. Agrônomo</label>
+              <label class="check-option"><input type="checkbox" id="fTecnico"> Técnico Agrícola</label>
+              <label class="check-option"><input type="checkbox" id="fOutro"> Outra formação</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q1 -->
+      <div class="slide" data-index="1">
+        <div class="q-num">01</div>
+        <div class="q-label">Proteção jurídica</div>
+        <div class="q-text">Quando você faz um serviço fora do seu vínculo principal, o que você faz pra se proteger juridicamente antes de decolar?</div>
+        <div class="q-hint">Pode ser qualquer coisa: contrato, foto, conversa de WhatsApp, nada... conta como é de verdade.</div>
+        <textarea id="a1" placeholder="Escreva aqui sua resposta..."></textarea>
+      </div>
+
+      <!-- Q2 -->
+      <div class="slide" data-index="2">
+        <div class="q-num">02</div>
+        <div class="q-label">Situação real</div>
+        <div class="q-text">Já aconteceu algum problema num voo — deriva, área errada, fiscalização — e como você resolveu? Quem te amparou?</div>
+        <div class="q-hint">Se nunca aconteceu, fala de algo que quase aconteceu ou que você já viu com outro piloto.</div>
+        <textarea id="a2" placeholder="Escreva aqui sua resposta..."></textarea>
+      </div>
+
+      <!-- Q3 -->
+      <div class="slide" data-index="3">
+        <div class="q-num">03</div>
+        <div class="q-label">Fluxo de informação</div>
+        <div class="q-text">Quando você aceita um serviço de fora, como recebe as informações da área e do produto? Chega completo ou você corre atrás?</div>
+        <div class="q-hint">Onde costuma travar? WhatsApp, ligação, papel... como é na prática?</div>
+        <textarea id="a3" placeholder="Escreva aqui sua resposta..."></textarea>
+      </div>
+
+      <!-- Q4 -->
+      <div class="slide" data-index="4">
+        <div class="q-num">04</div>
+        <div class="q-label">Limite pessoal</div>
+        <div class="q-text">Você já recusou um serviço por falta de documentação ou por achar que tinha algo irregular? O que te fez recusar?</div>
+        <div class="q-hint">Ou o contrário — aceitou mesmo com dúvida? Sem julgamento, só queremos entender o critério real.</div>
+        <textarea id="a4" placeholder="Escreva aqui sua resposta..."></textarea>
+      </div>
+
+      <!-- Q5 -->
+      <div class="slide" data-index="5">
+        <div class="q-num">05</div>
+        <div class="q-label">Visão de produto</div>
+        <div class="q-text">Se existisse um app que organizasse tudo antes do voo — plano, receituário, aprovação — você usaria, ou prefere continuar do jeito que resolve hoje?</div>
+        <div class="q-hint">Seja honesto. A resistência também é dado valioso.</div>
+        <textarea id="a5" placeholder="Escreva aqui sua resposta..."></textarea>
+      </div>
+
+      <!-- FINAL -->
+      <div class="slide" data-index="6">
+        <div class="final-slide">
+          <div class="check">✓</div>
+          <h2>Pronto. Obrigado.</h2>
+          <p>Suas respostas ajudam a construir uma ferramenta que vai fazer sentido pra quem está no campo de verdade.</p>
+
+          <div class="response-preview" id="responsePreview">
+            <h5>Resumo das suas respostas</h5>
+            <div id="previewContent"></div>
+          </div>
+
+          <div class="send-block">
+            <div class="trust-box">
+              <span class="trust-icon">🔒</span>
+              <div>
+                <strong>Suas respostas vão direto para o responsável pela pesquisa.</strong>
+                Nenhum dado é compartilhado com terceiros. O objetivo é entender a realidade do campo para desenvolver uma ferramenta que proteja quem opera drones na agricultura.
+              </div>
+            </div>
+            <button class="btn-send-email" onclick="sendEmail()">✉ ENVIAR RESPOSTAS</button>
+            <div class="or-divider">ou</div>
+            <button class="copy-btn" onclick="copyAnswers(this)">📋 COPIAR RESPOSTAS</button>
+          </div>
+
+          <div class="share-block">
+            <label class="share-check-label">
+              <input type="checkbox" id="shareCheck" onchange="toggleSharePanel()">
+              <span class="share-check-box"></span>
+              Quero compartilhar esse questionário com outros pilotos
+            </label>
+            <div class="share-panel" id="sharePanel">
+              <p class="share-desc">Cada resposta conta. Manda pra outros pilotos que você conhece — quanto mais vozes, melhor a ferramenta.</p>
+              <button class="btn-wpp" onclick="shareWhatsApp()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                COMPARTILHAR NO WHATSAPP
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav" id="navBar">
+    <button class="btn btn-prev" id="btnPrev" onclick="navigate(-1)" style="visibility:hidden">← VOLTAR</button>
+    <button class="btn btn-next" id="btnNext" onclick="navigate(1)">COMEÇAR →</button>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 7;
+  let current = 0;
+  const DEST_EMAIL = 'Dos-92@hotmail.com';
+  const FORM_URL = window.location.href;
+
+  const questions = [
+    "Proteção jurídica antes do voo",
+    "Situação real — problema ou incidente",
+    "Fluxo de informação recebida",
+    "Limite pessoal — recusa ou dúvida",
+    "Visão sobre um app de gestão"
+  ];
+
+  function getFormation() {
+    const checks = [
+      { id: 'fPiloto', label: 'Piloto certificado (ANAC)' },
+      { id: 'fAgronomo', label: 'Técnico/Eng. Agrônomo' },
+      { id: 'fTecnico', label: 'Técnico Agrícola' },
+      { id: 'fOutro', label: 'Outra formação' },
+    ];
+    return checks.filter(c => document.getElementById(c.id)?.checked).map(c => c.label).join(', ') || '(não informado)';
+  }
+
+  function getAnswers() {
+    return {
+      name: document.getElementById('pilotName').value.trim(),
+      state: document.getElementById('pilotState').value.trim(),
+      formation: getFormation(),
+      a1: document.getElementById('a1').value.trim(),
+      a2: document.getElementById('a2').value.trim(),
+      a3: document.getElementById('a3').value.trim(),
+      a4: document.getElementById('a4').value.trim(),
+      a5: document.getElementById('a5').value.trim(),
+    };
+  }
+
+  function updateProgress() {
+    const fill = document.getElementById('progressFill');
+    const label = document.getElementById('progressLabel');
+    if (current === 0) {
+      fill.style.width = '0%';
+      label.textContent = 'INÍCIO';
+    } else if (current === 6) {
+      fill.style.width = '100%';
+      label.textContent = 'CONCLUÍDO';
+    } else {
+      fill.style.width = (current / 5 * 100) + '%';
+      label.textContent = current + ' DE 5';
+    }
+  }
+
+  function updateNav() {
+    const prev = document.getElementById('btnPrev');
+    const next = document.getElementById('btnNext');
+    const nav = document.getElementById('navBar');
+
+    prev.style.visibility = current > 0 ? 'visible' : 'hidden';
+
+    if (current === 6) {
+      nav.style.display = 'none';
+      return;
+    }
+
+    nav.style.display = 'flex';
+
+    if (current === 0) {
+      next.textContent = 'COMEÇAR →';
+    } else if (current === 5) {
+      next.textContent = 'VER RESPOSTAS →';
+    } else {
+      next.textContent = 'PRÓXIMA →';
+    }
+  }
+
+  function checkFilled() {
+    const card = document.getElementById('mainCard');
+    if (current >= 1 && current <= 5) {
+      const val = document.getElementById('a' + current).value.trim();
+      if (val.length > 0) card.classList.add('filled');
+      else card.classList.remove('filled');
+    } else {
+      card.classList.remove('filled');
+    }
+  }
+
+  // Listen to textarea changes
+  for (let i = 1; i <= 5; i++) {
+    const ta = document.getElementById('a' + i);
+    if (ta) ta.addEventListener('input', checkFilled);
+  }
+
+  function navigate(dir) {
+    const slides = document.querySelectorAll('.slide');
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(TOTAL - 1, current + dir));
+    slides[current].classList.add('active');
+    updateProgress();
+    updateNav();
+    checkFilled();
+
+    if (current === 6) buildPreview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function buildPreview() {
+    const a = getAnswers();
+    const content = document.getElementById('previewContent');
+    const labels = questions;
+    const answers = [a.a1, a.a2, a.a3, a.a4, a.a5];
+
+    let html = '';
+    if (a.name) html += `<div class="preview-item"><div class="pq">Piloto</div><div class="pa">${a.name}${a.state ? ' — ' + a.state : ''}</div></div>`;
+    if (a.formation && a.formation !== '(não informado)') html += `<div class="preview-item"><div class="pq">Formação</div><div class="pa">${a.formation}</div></div>`;
+
+    answers.forEach((ans, i) => {
+      if (ans) {
+        html += `<div class="preview-item">
+          <div class="pq">${i+1}. ${labels[i]}</div>
+          <div class="pa">${ans}</div>
+        </div>`;
+      }
+    });
+
+    content.innerHTML = html || '<p style="color:var(--muted);font-size:0.85rem">Nenhuma resposta registrada.</p>';
+  }
+
+  function formatForEmail() {
+    const a = getAnswers();
+    const lines = [
+      `PESQUISA COM PILOTOS — DRONES AGRÍCOLAS`,
+      `=========================================`,
+      ``,
+      `Piloto: ${a.name || '(não informado)'}`,
+      `Estado: ${a.state || '(não informado)'}`,
+      `Formação: ${a.formation}`,
+      ``,
+      `1. Proteção jurídica antes do voo`,
+      a.a1 || '(sem resposta)',
+      ``,
+      `2. Situação real — problema ou incidente`,
+      a.a2 || '(sem resposta)',
+      ``,
+      `3. Fluxo de informação recebida`,
+      a.a3 || '(sem resposta)',
+      ``,
+      `4. Limite pessoal — recusa ou dúvida`,
+      a.a4 || '(sem resposta)',
+      ``,
+      `5. Visão sobre um app de gestão`,
+      a.a5 || '(sem resposta)',
+    ];
+    return lines.join('\n');
+  }
+
+  function sendEmail() {
+    const a = getAnswers();
+    const pilotName = a.name || 'Piloto';
+    const subject = encodeURIComponent(`Pesquisa — ${pilotName} — Drones Agrícolas`);
+    const body = encodeURIComponent(formatForEmail());
+    window.location.href = `mailto:${DEST_EMAIL}?subject=${subject}&body=${body}`;
+  }
+
+  function toggleSharePanel() {
+    const panel = document.getElementById('sharePanel');
+    const checked = document.getElementById('shareCheck').checked;
+    panel.classList.toggle('open', checked);
+  }
+
+  function shareWhatsApp() {
+    const msg = encodeURIComponent(
+      `Oi! Estou participando de uma pesquisa sobre como pilotos de drone agrícola lidam com documentação e regulamentação.\n\nSão só 5 perguntas, leva menos de 5 minutos e vai ajudar a construir uma ferramenta real pra quem está no campo.\n\nResponde aqui: ${FORM_URL}`
+    );
+    window.open(`https://wa.me/?text=${msg}`, '_blank');
+  }
+
+  function copyAnswers(btn) {
+    const text = formatForEmail();
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ COPIADO!';
+      setTimeout(() => btn.textContent = '📋 COPIAR RESPOSTAS', 2000);
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = '✓ COPIADO!';
+      setTimeout(() => btn.textContent = '📋 COPIAR RESPOSTAS', 2000);
+    });
+  }
+
+  updateProgress();
+  updateNav();
+</script>
+</body>
+</html>
